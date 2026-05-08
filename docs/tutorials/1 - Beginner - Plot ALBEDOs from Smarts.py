@@ -64,7 +64,7 @@ MONTH = '06'
 DAY = '21'
 HOUR = '12'
 LATIT = '33'
-LONGIT = '110'
+LONGIT = '-110'
 ALTIT = '0.9' # km above sea level
 ZONE = '-7' # Timezone
 
