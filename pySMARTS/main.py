@@ -2708,9 +2708,24 @@ def _smartsAll(CMNT, ISPR, SPR, ALTIT, HEIGHT, LATIT, IATMOS, ATMOS, RH, TAIR, S
         print('Could not find SMARTS2 executable.')
         data = None
     else:
-        p = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=open("output.txt", "w"), shell=True)
+        # use the full absolute path to the command , because on linux the bare command name does not execute but `./smarts195bat`
+        # or other` path does .
+        p = subprocess.Popen(os.path.join(os.getcwd(),command), stdin=subprocess.PIPE, stdout=open("output.txt", "w"), shell=True)
         p.wait()
         
+        if p.returncode != 0:
+            raise RuntimeError((f"Error while running SMARTS exectuable {command}, with exit code {p.returncode}.\n"
+                               + f" Check {os.path.join(os.getcwd(), 'output.txt')} for details"))
+        elif os.path.exists('smarts295.ext.txt') and os.stat('smarts295.ext.txt').st_size==0:
+            # sometimes (due to out of bounds values in input) return code is 0, but SMARTS reported
+            # an error message and produced blank smarts295.ext.txt file
+            # scrape line with "ERROR" from out file
+            with open('smarts295.out.txt', 'r') as outfile:
+                lines = outfile.readlines()
+            errorlines = [line for line in lines if "ERROR" in line]
+            raise RuntimeError((f"SMARTS produced empty smarts295.ext.txt file, with probable cause:\n" +
+                               f"{'\n'.join(errorlines)} \n Check {os.path.join(os.getcwd(), 'smarts295.out.txt')}"))
+
         ## Read SMARTS 2.9.5 Output File
         try:
             data = pd.read_csv('smarts295.ext.txt', sep=r'\s+', ) #delim_whitespace=True
